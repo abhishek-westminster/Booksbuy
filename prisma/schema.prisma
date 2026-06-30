@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ClassGrade {
+  ELEVEN
+  TWELVE
+}
+
+enum Stream {
+  SCIENCE
+  MANAGEMENT
+  HUMANITIES
+}
+
+enum Subject {
+  ENGLISH
+  NEPALI
+  SOCIAL_STUDIES
+  PHYSICS
+  CHEMISTRY
+  MATHEMATICS
+  BIOLOGY
+  COMPUTER_SCIENCE
+  ACCOUNTANCY
+  ECONOMICS
+  BUSINESS_STUDIES
+  BUSINESS_MATHEMATICS
+  MARKETING
+  HOTEL_MANAGEMENT
+  SOCIOLOGY
+  PSYCHOLOGY
+  POLITICAL_SCIENCE
+  HISTORY
+  GEOGRAPHY
+  POPULATION_STUDIES
+}
+
+enum BookType {
+  TEXTBOOK
+  GUIDE
+  SOLUTION
+  OLD_IS_GOLD
+  QUESTION_BANK
+  PRACTICAL_BOOK
+  NOTES
+}
+
+enum BookCondition {
+  LIKE_NEW
+  GOOD
+  USED
+  HEAVILY_USED
+}
+
+enum DeliveryOption {
+  KATHMANDU_VALLEY
+  PICKUP_LATER
+}
+
+enum PaymentOption {
+  ESEWA
+  KHALTI
+  BANK_TRANSFER
+  COD
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model Book {
+  id              String         @id @default(cuid())
+  title           String
+  author          String
+  classGrade      ClassGrade
+  stream          Stream
+  subject         Subject
+  bookType        BookType
+  condition       BookCondition
+  price           Int
+  originalPrice   Int
+  stock           Int            @default(1)
+  frontCoverImage String?
+  backCoverImage  String?
+  description     String?
+  deletedAt       DateTime?
+  ratingSum       Float          @default(0)
+  ratingCount     Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  orderItems      OrderItem[]
+  reviews         Review[]
+  cartItems       CartItem[]
+
+  @@index([classGrade, stream, subject, bookType])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  customerName    String
+  phone           String
+  address         String
+  cityArea        String
+  deliveryOption  DeliveryOption
+  paymentOption   PaymentOption
+  paymentStatus   PaymentStatus  @default(UNPAID)
+  status          OrderStatus    @default(PENDING)
+  subtotal        Int
+  deliveryFee     Int            @default(0)
+  total           Int
+  estimatedDelivery DateTime?
+  transactionRef  String?
+  items           OrderItem[]
+  reviews         Review[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([phone])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id])
+  title     String
+  price     Int
+  quantity  Int
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  bookId       String
+  book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerName String
+  rating       Float
+  text         String?
+  hidden       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@unique([orderId, bookId])
+  @@index([bookId])
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id])
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, bookId])
+}
